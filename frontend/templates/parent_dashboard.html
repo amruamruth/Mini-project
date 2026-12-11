@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parent Dashboard — Student Attendance Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="dashboard-layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <h2>Attendance Portal</h2>
+                <span>Parent Portal</span>
+            </div>
+
+            <nav class="sidebar-nav">
+                <button type="button" class="nav-item active" data-section="parentOverviewSection">Child Overview</button>
+                <button type="button" class="nav-item" data-section="parentHistorySection">Attendance History</button>
+                <button type="button" class="nav-item" data-section="parentNotificationsSection">
+                    <span>Notifications &amp; Alerts</span>
+                    <span class="nav-pill" id="parentNotifBadge" style="display:none;">0</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button type="button" class="btn btn-danger btn-full" onclick="logout()">Logout</button>
+            </div>
+        </aside>
+
+        <div class="main-wrapper">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="menu-toggle" onclick="toggleSidebar()">&#9776;</button>
+                    <h1 id="pageTitle">Parent Dashboard</h1>
+                </div>
+                <div class="topbar-right">
+                    <span class="user-chip" id="currentUserChip">Parent</span>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="loadParentPortal()">Refresh</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
+                </div>
+            </header>
+
+            <main class="content-area">
+                <!-- Child Selector (shown if parent has linked children) -->
+                <div class="card" id="childSelectorCard" style="display:none; padding:14px 20px;">
+                    <div class="toolbar" style="justify-content:space-between;">
+                        <div style="font-weight:700; color:#0f2942;">Viewing Student Record:</div>
+                        <select id="childSelect" onchange="onChildChange()"></select>
+                    </div>
+                </div>
+
+                <!-- Dynamic Low Attendance Warning Banner -->
+                <div id="lowAttendanceAlertBanner" class="alert-banner alert-danger" style="display:none;">
+                    <span id="lowAttendanceAlertText">Warning: Your child's attendance has fallen below 75%. Please contact the school.</span>
+                </div>
+
+                <!-- 1. CHILD OVERVIEW -->
+                <section id="parentOverviewSection" class="section-panel active">
+                    <div class="card" id="childProfileCard">
+                        <div class="card-header">
+                            <h2>Student Details</h2>
+                            <span class="badge badge-info" id="childClassBadge">—</span>
+                        </div>
+                        <div class="grid-2" style="margin-bottom:0;">
+                            <div>
+                                <p><strong>Child's Name:</strong> <span id="childName">—</span></p>
+                                <p style="margin-top:8px;"><strong>Roll Number:</strong> <span id="childRoll">—</span></p>
+                            </div>
+                            <div>
+                                <p><strong>Class &amp; Section:</strong> <span id="childClass">—</span></p>
+                                <p style="margin-top:8px;"><strong>Attendance Standing:</strong> <span id="childStandingBadge">—</span></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">Total Recorded Days</div>
+                            <div class="stat-value" id="pStatTotal">0</div>
+                        </div>
+                        <div class="stat-card stat-success">
+                            <div class="stat-label">Present Days</div>
+                            <div class="stat-value" id="pStatPresent">0</div>
+                        </div>
+                        <div class="stat-card stat-danger">
+                            <div class="stat-label">Absent Days</div>
+                            <div class="stat-value" id="pStatAbsent">0</div>
+                        </div>
+                        <div class="stat-card stat-warning">
+                            <div class="stat-label">Late Days</div>
+                            <div class="stat-value" id="pStatLate">0</div>
+                        </div>
+                        <div class="stat-card" id="pStatPctCard">
+                            <div class="stat-label">Attendance Percentage</div>
+                            <div class="stat-value" id="pStatPct">0%</div>
+                            <div class="stat-sub" id="pStatPctSub">Minimum required: 75%</div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Recent Notifications</h3>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="switchSection('parentNotificationsSection')">View All</button>
+                        </div>
+                        <div id="parentOverviewNotifs" class="notif-list">
+                            <div class="empty-state">Loading notifications...</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. ATTENDANCE HISTORY -->
+                <section id="parentHistorySection" class="section-panel">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Attendance History</h2>
+                            <div class="toolbar">
+                                <select id="parentHistoryStatusFilter" onchange="renderParentHistoryTable()">
+                                    <option value="">All Statuses</option>
+                                    <option value="Present">Present</option>
+                                    <option value="Absent">Absent</option>
+                                    <option value="Late">Late</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="parentHistoryBody">
+                                    <tr><td colspan="2" class="empty-state">Loading attendance history...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. NOTIFICATIONS & ALERTS -->
+                <section id="parentNotificationsSection" class="section-panel">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Notifications &amp; Attendance Alerts</h2>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="markAllParentNotificationsRead()">Mark All Read</button>
+                        </div>
+                        <div id="parentNotificationsList" class="notif-list">
+                            <div class="empty-state">Loading notifications...</div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/parent.js') }}"></script>
+</body>
+</html>

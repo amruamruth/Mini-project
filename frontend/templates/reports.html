@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Reports — Student Attendance Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="dashboard-layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <h2>Attendance Portal</h2>
+                <span id="sidebarRoleLabel">Reports</span>
+            </div>
+
+            <nav class="sidebar-nav" id="reportsSidebarNav">
+                <a class="nav-item" id="backDashboardLink" href="/">Back to Dashboard</a>
+                <a class="nav-item" href="/attendance">Attendance Workspace</a>
+                <a class="nav-item active" href="/reports">Attendance Reports</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button type="button" class="btn btn-danger btn-full" onclick="logout()">Logout</button>
+            </div>
+        </aside>
+
+        <div class="main-wrapper">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="menu-toggle" onclick="toggleSidebar()">&#9776;</button>
+                    <h1>Attendance Reports &amp; Analytics</h1>
+                </div>
+                <div class="topbar-right">
+                    <span class="user-chip" id="currentUserChip">User</span>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
+                </div>
+            </header>
+
+            <main class="content-area">
+                <!-- Filters -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Report Filters</h2>
+                        <div class="toolbar">
+                            <button type="button" class="btn btn-success btn-sm" onclick="exportReportCsv('student')">Export Student CSV</button>
+                            <button type="button" class="btn btn-navy btn-sm" onclick="exportReportCsv('class')">Export Class CSV</button>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="exportReportCsv('daily')">Export Daily CSV</button>
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="repClassFilter">Class</label>
+                            <select id="repClassFilter" onchange="onReportClassFilterChange()">
+                                <option value="">All Accessible Classes</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="repStudentFilter">Student</label>
+                            <select id="repStudentFilter">
+                                <option value="">All Students</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="repDateFilter">Daily Date</label>
+                            <input type="date" id="repDateFilter" onchange="onDailyDateChange()">
+                        </div>
+                        <div class="form-group">
+                            <label for="repMonthFilter">Monthly (YYYY-MM)</label>
+                            <input type="month" id="repMonthFilter" onchange="onMonthChange()">
+                        </div>
+                        <div class="form-group">
+                            <label for="repBelow75Only">Attendance Filter</label>
+                            <select id="repBelow75Only">
+                                <option value="false">All Students</option>
+                                <option value="true">Below 75% Only</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-primary" onclick="loadReports()">Generate Report</button>
+                        <button type="button" class="btn btn-secondary" onclick="resetReportFilters()">Reset Filters</button>
+                    </div>
+                    <p id="reportMessage" class="status-msg"></p>
+                </div>
+
+                <!-- Summary Stats -->
+                <div class="stats-grid">
+                    <div class="stat-card stat-success">
+                        <div class="stat-label">Present Count</div>
+                        <div class="stat-value" id="rStatPresent">0</div>
+                    </div>
+                    <div class="stat-card stat-danger">
+                        <div class="stat-label">Absent Count</div>
+                        <div class="stat-value" id="rStatAbsent">0</div>
+                    </div>
+                    <div class="stat-card stat-warning">
+                        <div class="stat-label">Late Count</div>
+                        <div class="stat-value" id="rStatLate">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Overall Attendance %</div>
+                        <div class="stat-value" id="rStatPct">0%</div>
+                    </div>
+                    <div class="stat-card stat-danger">
+                        <div class="stat-label">Students Below 75%</div>
+                        <div class="stat-value" id="rStatBelow75">0</div>
+                    </div>
+                </div>
+
+                <!-- Report Tabs -->
+                <div class="card">
+                    <div class="tabs-bar">
+                        <button type="button" class="tab-btn active" onclick="switchReportTab('studentTab', this)">Student-wise</button>
+                        <button type="button" class="tab-btn" onclick="switchReportTab('classTab', this)">Class-wise</button>
+                        <button type="button" class="tab-btn" onclick="switchReportTab('dailyTab', this)">Daily Records</button>
+                        <button type="button" class="tab-btn" onclick="switchReportTab('below75Tab', this)">Below 75% Alert List</button>
+                    </div>
+
+                    <div id="studentTab" class="tab-content active">
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Roll No</th>
+                                        <th>Student Name</th>
+                                        <th>Class</th>
+                                        <th>Present</th>
+                                        <th>Absent</th>
+                                        <th>Late</th>
+                                        <th>Total</th>
+                                        <th>Attendance %</th>
+                                        <th>Standing</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="repStudentBody">
+                                    <tr><td colspan="9" class="empty-state">Loading report...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="classTab" class="tab-content">
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Class</th>
+                                        <th>Section</th>
+                                        <th>Total Students</th>
+                                        <th>Present</th>
+                                        <th>Absent</th>
+                                        <th>Late</th>
+                                        <th>Total Records</th>
+                                        <th>Attendance %</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="repClassBody">
+                                    <tr><td colspan="8" class="empty-state">Loading report...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="dailyTab" class="tab-content">
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Roll No</th>
+                                        <th>Student Name</th>
+                                        <th>Class</th>
+                                        <th>Status</th>
+                                        <th>Marked By</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="repDailyBody">
+                                    <tr><td colspan="6" class="empty-state">Loading report...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="below75Tab" class="tab-content">
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Roll No</th>
+                                        <th>Student Name</th>
+                                        <th>Class</th>
+                                        <th>Present / Absent / Late</th>
+                                        <th>Total</th>
+                                        <th>Attendance %</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="repBelow75Body">
+                                    <tr><td colspan="6" class="empty-state">Loading report...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+</body>
+</html>

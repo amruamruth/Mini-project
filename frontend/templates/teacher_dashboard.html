@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard — Student Attendance Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="dashboard-layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <h2>Attendance Portal</h2>
+                <span>Teacher Workspace</span>
+            </div>
+
+            <nav class="sidebar-nav">
+                <button type="button" class="nav-item active" data-section="teacherClassesSection">Assigned Classes</button>
+                <button type="button" class="nav-item" data-section="markAttendanceSection">Mark / Edit Attendance</button>
+                <button type="button" class="nav-item" data-section="teacherHistorySection">Attendance History</button>
+                <button type="button" class="nav-item" data-section="teacherIrregularSection">Irregular Students</button>
+                <div class="nav-divider"></div>
+                <a class="nav-item" href="/attendance">Full Attendance Page</a>
+                <a class="nav-item" href="/reports">Class Reports</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button type="button" class="btn btn-danger btn-full" onclick="logout()">Logout</button>
+            </div>
+        </aside>
+
+        <div class="main-wrapper">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="menu-toggle" onclick="toggleSidebar()">&#9776;</button>
+                    <h1 id="pageTitle">Teacher Dashboard</h1>
+                </div>
+                <div class="topbar-right">
+                    <span class="user-chip" id="currentUserChip">Teacher</span>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
+                </div>
+            </header>
+
+            <main class="content-area">
+                <!-- 1. ASSIGNED CLASSES & ROSTER -->
+                <section id="teacherClassesSection" class="section-panel active">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">Assigned Classes</div>
+                            <div class="stat-value" id="tStatClasses">0</div>
+                            <div class="stat-sub">Classes you manage</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Total Students</div>
+                            <div class="stat-value" id="tStatStudents">0</div>
+                            <div class="stat-sub">Across assigned classes</div>
+                        </div>
+                        <div class="stat-card stat-danger">
+                            <div class="stat-label">Below 75% Attendance</div>
+                            <div class="stat-value" id="tStatIrregular">0</div>
+                            <div class="stat-sub">Students needing attention</div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>My Assigned Classes</h2>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="loadTeacherClasses()">Refresh</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Class</th>
+                                        <th>Section</th>
+                                        <th>Students</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="teacherClassesBody">
+                                    <tr><td colspan="4" class="empty-state">Loading assigned classes...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 id="rosterCardTitle">Class Student Roster</h2>
+                            <select id="rosterClassSelect" onchange="loadClassRoster()">
+                                <option value="">Select Assigned Class</option>
+                            </select>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Roll No</th>
+                                        <th>Student Name</th>
+                                        <th>Present</th>
+                                        <th>Absent</th>
+                                        <th>Late</th>
+                                        <th>Total</th>
+                                        <th>Attendance %</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rosterTableBody">
+                                    <tr><td colspan="8" class="empty-state">Select an assigned class to view students.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. MARK / EDIT ATTENDANCE -->
+                <section id="markAttendanceSection" class="section-panel">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Mark or Edit Class Attendance</h2>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="attClassSelect">Assigned Class</label>
+                                <select id="attClassSelect">
+                                    <option value="">Select Class</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="attDateInput">Attendance Date</label>
+                                <input type="date" id="attDateInput">
+                            </div>
+                            <div class="form-group">
+                                <button type="button" class="btn btn-primary" onclick="loadAttendanceSheet()">Load Students</button>
+                            </div>
+                        </div>
+
+                        <div id="attendanceModeBanner" class="alert-banner alert-info" style="display:none; margin-top:16px;">
+                            <span id="attendanceModeText"></span>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="markAllPresent()">Mark All Present</button>
+                        </div>
+
+                        <div class="table-responsive" style="margin-top:16px;">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Roll No</th>
+                                        <th>Student Name</th>
+                                        <th>Current Overall %</th>
+                                        <th>Mark Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="attendanceSheetBody">
+                                    <tr><td colspan="4" class="empty-state">Select a class and date, then click Load Students.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" id="saveAttendanceBtn" class="btn btn-success" onclick="submitAttendance(false)" style="display:none;">Save Attendance</button>
+                            <button type="button" id="updateAttendanceBtn" class="btn btn-warning" onclick="submitAttendance(true)" style="display:none;">Update Existing Attendance</button>
+                        </div>
+                        <p id="attendanceSaveMsg" class="status-msg"></p>
+                    </div>
+                </section>
+
+                <!-- 3. ATTENDANCE HISTORY -->
+                <section id="teacherHistorySection" class="section-panel">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Recorded Attendance History</h2>
+                            <div class="toolbar">
+                                <select id="historyClassSelect">
+                                    <option value="">All Assigned Classes</option>
+                                </select>
+                                <input type="date" id="historyStartDate" title="Start Date">
+                                <input type="date" id="historyEndDate" title="End Date">
+                                <button type="button" class="btn btn-primary btn-sm" onclick="loadTeacherHistory()">Filter</button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Roll No</th>
+                                        <th>Student Name</th>
+                                        <th>Class</th>
+                                        <th>Status</th>
+                                        <th>Quick Edit</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="teacherHistoryBody">
+                                    <tr><td colspan="6" class="empty-state">Loading attendance history...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. IRREGULAR STUDENTS & REPORT TO PRINCIPAL/PARENTS -->
+                <section id="teacherIrregularSection" class="section-panel">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Students Below 75% Attendance</h2>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="loadTeacherIrregular()">Refresh</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Roll No</th>
+                                        <th>Student Name</th>
+                                        <th>Class</th>
+                                        <th>Present / Absent / Late</th>
+                                        <th>Total</th>
+                                        <th>Attendance %</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="teacherIrregularBody">
+                                    <tr><td colspan="7" class="empty-state">Loading irregular students...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Report Irregular Student Modal -->
+    <div class="modal-backdrop" id="reportIrregularModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Report Irregular Attendance</h3>
+                <button type="button" class="close-btn" onclick="closeReportModal()">&times;</button>
+            </div>
+            <form id="reportIrregularForm">
+                <input type="hidden" id="report_student_id">
+                <p id="reportStudentLabel" style="margin-bottom:12px; font-weight:600; color:#123c69;"></p>
+                <div class="form-group" style="margin-bottom:12px;">
+                    <label for="report_reason">Remarks / Reason (sent to Principal &amp; Parent)</label>
+                    <textarea id="report_reason" rows="3" maxlength="200" placeholder="Optional note regarding irregular attendance..."></textarea>
+                </div>
+                <p id="reportIrregularMsg" class="status-msg"></p>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-danger">Send Report</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeReportModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/teacher.js') }}"></script>
+</body>
+</html>

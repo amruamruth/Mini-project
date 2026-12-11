@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Principal Dashboard — Student Attendance Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="dashboard-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <h2>Attendance Portal</h2>
+                <span>Principal Console</span>
+            </div>
+
+            <nav class="sidebar-nav">
+                <button type="button" class="nav-item active" data-section="overviewSection">Overview</button>
+                <button type="button" class="nav-item" data-section="studentsSection">Students</button>
+                <button type="button" class="nav-item" data-section="classesSection">Classes &amp; Sections</button>
+                <button type="button" class="nav-item" data-section="teachersSection">Teachers</button>
+                <button type="button" class="nav-item" data-section="assignmentsSection">Class Assignments</button>
+                <button type="button" class="nav-item" data-section="parentsSection">Parents</button>
+                <button type="button" class="nav-item" data-section="attendanceSection">Attendance &amp; Irregular</button>
+                <button type="button" class="nav-item" data-section="notificationsSection">
+                    <span>Notifications</span>
+                    <span class="nav-pill" id="notifBadge" style="display:none;">0</span>
+                </button>
+                <div class="nav-divider"></div>
+                <a class="nav-item" href="/attendance">Attendance Viewer</a>
+                <a class="nav-item" href="/reports">Attendance Reports</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button type="button" class="btn btn-danger btn-full" onclick="logout()">Logout</button>
+            </div>
+        </aside>
+
+        <!-- Main Wrapper -->
+        <div class="main-wrapper">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="menu-toggle" onclick="toggleSidebar()">&#9776;</button>
+                    <h1 id="pageTitle">Principal Overview</h1>
+                </div>
+                <div class="topbar-right">
+                    <span class="user-chip" id="currentUserChip">Principal</span>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="refreshPrincipalDashboard()">Refresh Data</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
+                </div>
+            </header>
+
+            <main class="content-area">
+                <!-- 1. OVERVIEW SECTION -->
+                <section id="overviewSection" class="section-panel active">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">Total Students</div>
+                            <div class="stat-value" id="statStudents">0</div>
+                            <div class="stat-sub">Enrolled across classes</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Teachers</div>
+                            <div class="stat-value" id="statTeachers">0</div>
+                            <div class="stat-sub" id="statTeachersSub">0 active</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Classes &amp; Sections</div>
+                            <div class="stat-value" id="statClasses">0</div>
+                            <div class="stat-sub" id="statParentsSub">0 registered parents</div>
+                        </div>
+                        <div class="stat-card stat-success">
+                            <div class="stat-label">Overall Attendance</div>
+                            <div class="stat-value" id="statOverallPct">0%</div>
+                            <div class="stat-sub" id="statOverallRecords">0 records</div>
+                        </div>
+                        <div class="stat-card stat-warning">
+                            <div class="stat-label">Today's Attendance</div>
+                            <div class="stat-value" id="statTodayTotal">0</div>
+                            <div class="stat-sub" id="statTodayBreakdown">0P / 0A / 0L</div>
+                        </div>
+                        <div class="stat-card stat-danger">
+                            <div class="stat-label">Below 75% Attendance</div>
+                            <div class="stat-value" id="statIrregular">0</div>
+                            <div class="stat-sub">Irregular students</div>
+                        </div>
+                    </div>
+
+                    <div class="grid-2">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3>Irregular Students (&lt; 75%)</h3>
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="switchSection('attendanceSection')">View All</button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Student</th>
+                                            <th>Class</th>
+                                            <th>Attendance</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="overviewIrregularBody">
+                                        <tr><td colspan="3" class="empty-state">Loading...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <h3>Recent Notifications</h3>
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="switchSection('notificationsSection')">View All</button>
+                            </div>
+                            <div id="overviewNotificationsList" class="notif-list">
+                                <div class="empty-state">Loading notifications...</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. STUDENTS SECTION -->
+                <section id="studentsSection" class="section-panel">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Add New Student</h2>
+                        </div>
+                        <form id="addStudentForm">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="student_name">Student Name</label>
+                                    <input type="text" id="student_name" placeholder="Enter student name" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="roll_number">Roll Number</label>
+                                    <input type="text" id="roll_number" placeholder="e.g. 10A01" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="class_id">Class &amp; Section</label>
+                                    <select id="class_id" required>
+                                        <option value="">Loading classes...</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="date_of_birth">Date of Birth</label>
+                                    <input type="date" id="date_of_birth">
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">Add Student</button>
+                            </div>
+                            <p id="studentMessage" class="status-msg"></p>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>All Students</h2>
+                            <div class="toolbar">
+                                <input type="text" id="studentSearchInput" placeholder="Search name or roll..." oninput="renderStudentsTable()">
+                                <select id="studentClassFilter" onchange="loadStudents()">
+                                    <option value="">All Classes</option>
+                                </select>
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="loadStudents()">Refresh</button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Student Name</th>
+                                        <th>Roll Number</th>
+                                        <th>Class</th>
+                                        <th>Section</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="studentsTableBody">
+                                    <tr><td colspan="6" class="empty-state">Loading students...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. CLASSES SECTION -->
+                <section id="classesSection" class="section-panel">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Add Class &amp; Section</h2>
+                        </div>
+                        <form id="addClassForm">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="new_class_name">Class Name</label>
+                                    <input type="text" id="new_class_name" placeholder="e.g. 10th Standard" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="new_section">Section</label>
+                                    <input type="text" id="new_section" placeholder="e.g. B" maxlength="10" required>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">Add Class</button>
+                            </div>
+                            <p id="classMessage" class="status-msg"></p>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>All Classes</h2>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="loadClasses()">Refresh</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Class ID</th>
+                                        <th>Class Name</th>
+                                        <th>Section</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="classesTableBody">
+                                    <tr><td colspan="4" class="empty-state">Loading classes...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. TEACHERS SECTION -->
+                <section id="teachersSection" class="section-panel">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Add New Teacher</h2>
+                        </div>
+                        <form id="addTeacherForm">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="teacher_name">Teacher Name</label>
+                                    <input type="text" id="teacher_name" placeholder="Full name" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="teacher_username">Username</label>
+                                    <input type="text" id="teacher_username" placeholder="Login username" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="teacher_password">Password</label>
+                                    <input type="password" id="teacher_password" placeholder="Min 6 characters" minlength="6" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="teacher_subject">Subject</label>
+                                    <input type="text" id="teacher_subject" placeholder="e.g. Mathematics">
+                                </div>
+                                <div class="form-group">
+                                    <label for="teacher_phone">Phone Number</label>
+                                    <input type="text" id="teacher_phone" placeholder="Phone number" maxlength="15">
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">Create Teacher Account</button>
+                            </div>
+                            <p id="teacherMessage" class="status-msg"></p>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Teachers Directory</h2>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="loadTeachers()">Refresh</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Username</th>
+                                        <th>Subject</th>
+                                        <th>Phone</th>
+                                        <th>Assigned Classes</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="teachersTableBody">
+                                    <tr><td colspan="7" class="empty-state">Loading teachers...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. CLASS ASSIGNMENTS SECTION -->
+                <section id="assignmentsSection" class="section-panel">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Assign Teacher to Class</h2>
+                        </div>
+                        <form id="assignTeacherForm">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="assign_teacher_id">Select Teacher</label>
+                                    <select id="assign_teacher_id" required>
+                                        <option value="">Select Teacher</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="assign_class_id">Select Class</label>
+                                    <select id="assign_class_id" required>
+                                        <option value="">Select Class</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">Assign Teacher</button>
+                            </div>
+                            <p id="assignmentMessage" class="status-msg"></p>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Teacher-Class Assignments</h2>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="loadAssignments()">Refresh</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Teacher</th>
+                                        <th>Subject</th>
+                                        <th>Class</th>
+                                        <th>Section</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="assignmentsTableBody">
+                                    <tr><td colspan="5" class="empty-state">Loading assignments...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. PARENTS SECTION -->
+                <section id="parentsSection" class="section-panel">
+                    <div class="grid-2">
+                        <div class="card">
+                            <div class="card-header">
+                                <h2>Register New Parent</h2>
+                            </div>
+                            <form id="addParentForm">
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label for="parent_name">Parent Name</label>
+                                        <input type="text" id="parent_name" placeholder="Full name" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="parent_username">Username</label>
+                                        <input type="text" id="parent_username" placeholder="Login username" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="parent_password">Password</label>
+                                        <input type="password" id="parent_password" placeholder="Min 6 characters" minlength="6" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="parent_phone">Phone Number</label>
+                                        <input type="text" id="parent_phone" placeholder="Phone number" maxlength="15">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="parent_student_id">Associated Student</label>
+                                        <select id="parent_student_id" required>
+                                            <option value="">Select Student</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-actions">
+                                    <button type="submit" class="btn btn-primary">Register Parent</button>
+                                </div>
+                                <p id="parentMessage" class="status-msg"></p>
+                            </form>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <h2>Link Existing Parent to Student</h2>
+                            </div>
+                            <form id="linkParentStudentForm">
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label for="link_parent_id">Select Parent</label>
+                                        <select id="link_parent_id" required>
+                                            <option value="">Select Parent</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="link_student_id">Select Student</label>
+                                        <select id="link_student_id" required>
+                                            <option value="">Select Student</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-actions">
+                                    <button type="submit" class="btn btn-navy">Link Student</button>
+                                </div>
+                                <p id="linkParentMessage" class="status-msg"></p>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>All Parents</h2>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="loadParents()">Refresh</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Parent Name</th>
+                                        <th>Username</th>
+                                        <th>Phone</th>
+                                        <th>Linked Children</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="parentsTableBody">
+                                    <tr><td colspan="6" class="empty-state">Loading parents...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. ATTENDANCE & IRREGULAR STUDENTS SECTION -->
+                <section id="attendanceSection" class="section-panel">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Irregular Students (&lt; 75% Attendance)</h2>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="loadIrregularStudents()">Refresh</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Roll No</th>
+                                        <th>Student Name</th>
+                                        <th>Class</th>
+                                        <th>Present / Absent / Late</th>
+                                        <th>Total</th>
+                                        <th>Attendance %</th>
+                                        <th>Parents</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="irregularStudentsTableBody">
+                                    <tr><td colspan="7" class="empty-state">Loading irregular students...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Attendance Records</h2>
+                            <div class="toolbar">
+                                <select id="attFilterClass">
+                                    <option value="">All Classes</option>
+                                </select>
+                                <input type="date" id="attFilterDate">
+                                <select id="attFilterStatus">
+                                    <option value="">All Statuses</option>
+                                    <option value="Present">Present</option>
+                                    <option value="Absent">Absent</option>
+                                    <option value="Late">Late</option>
+                                </select>
+                                <button type="button" class="btn btn-primary btn-sm" onclick="loadPrincipalAttendance()">Filter</button>
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="resetAttendanceFilter()">Reset</button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Roll No</th>
+                                        <th>Student</th>
+                                        <th>Class</th>
+                                        <th>Status</th>
+                                        <th>Marked By</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="principalAttendanceBody">
+                                    <tr><td colspan="6" class="empty-state">Loading attendance records...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 8. NOTIFICATIONS SECTION -->
+                <section id="notificationsSection" class="section-panel">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Principal Notifications &amp; Irregular Reports</h2>
+                            <div class="toolbar">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="loadPrincipalNotifications()">Refresh</button>
+                                <button type="button" class="btn btn-primary btn-sm" onclick="markAllPrincipalNotificationsRead()">Mark All Read</button>
+                            </div>
+                        </div>
+                        <div id="principalNotificationsList" class="notif-list">
+                            <div class="empty-state">Loading notifications...</div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Edit Student Modal -->
+    <div class="modal-backdrop" id="editStudentModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Edit Student</h3>
+                <button type="button" class="close-btn" onclick="closeModal('editStudentModal')">&times;</button>
+            </div>
+            <form id="editStudentForm">
+                <input type="hidden" id="edit_student_id">
+                <div class="form-group" style="margin-bottom:12px;">
+                    <label for="edit_student_name">Student Name</label>
+                    <input type="text" id="edit_student_name" required>
+                </div>
+                <div class="form-group" style="margin-bottom:12px;">
+                    <label for="edit_roll_number">Roll Number</label>
+                    <input type="text" id="edit_roll_number" required>
+                </div>
+                <div class="form-group" style="margin-bottom:12px;">
+                    <label for="edit_student_class_id">Class &amp; Section</label>
+                    <select id="edit_student_class_id" required></select>
+                </div>
+                <div class="form-group" style="margin-bottom:12px;">
+                    <label for="edit_date_of_birth">Date of Birth</label>
+                    <input type="date" id="edit_date_of_birth">
+                </div>
+                <p id="editStudentMessage" class="status-msg"></p>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('editStudentModal')">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Teacher Modal -->
+    <div class="modal-backdrop" id="editTeacherModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Edit Teacher</h3>
+                <button type="button" class="close-btn" onclick="closeModal('editTeacherModal')">&times;</button>
+            </div>
+            <form id="editTeacherForm">
+                <input type="hidden" id="edit_teacher_id">
+                <div class="form-group" style="margin-bottom:12px;">
+                    <label for="edit_teacher_name">Teacher Name</label>
+                    <input type="text" id="edit_teacher_name" required>
+                </div>
+                <div class="form-group" style="margin-bottom:12px;">
+                    <label for="edit_teacher_subject">Subject</label>
+                    <input type="text" id="edit_teacher_subject">
+                </div>
+                <div class="form-group" style="margin-bottom:12px;">
+                    <label for="edit_teacher_phone">Phone</label>
+                    <input type="text" id="edit_teacher_phone" maxlength="15">
+                </div>
+                <div class="form-group" style="margin-bottom:12px;">
+                    <label for="edit_teacher_password">New Password (leave blank to keep current)</label>
+                    <input type="password" id="edit_teacher_password" minlength="6">
+                </div>
+                <p id="editTeacherMessage" class="status-msg"></p>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('editTeacherModal')">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
